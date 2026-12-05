@@ -193,9 +193,15 @@ public class RNEmoteMenu {
                                                int emoteSetsIndex, int channel) throws Exception {
         JSONArray responses = isBatch ? new JSONArray(original)
                 : new JSONArray().put(new JSONObject(original));
-        JSONObject currentUser = responses.getJSONObject(emoteSetsIndex)
-                .getJSONObject("data").getJSONObject("currentUser");
-        JSONArray emoteSets = currentUser.getJSONArray("emoteSets");
+        JSONObject data = responses.getJSONObject(emoteSetsIndex).getJSONObject("data");
+        // Twitch 32.2.0 scopes ChatEmoteSets to the requested channel. Older
+        // builds returned the same set data through currentUser.emoteSets.
+        JSONObject channelData = data.optJSONObject("channel");
+        JSONObject self = channelData == null ? null : channelData.optJSONObject("self");
+        JSONArray emoteSets = self == null ? null : self.optJSONArray("availableEmoteSets");
+        if (emoteSets == null) {
+            emoteSets = data.getJSONObject("currentUser").getJSONArray("emoteSets");
+        }
         int added = addEmoteSets(emoteSets, channel);
         Log.d(TAG, "Added " + added + " picker emotes for channel " + channel);
         return isBatch ? responses.toString() : responses.getJSONObject(0).toString();

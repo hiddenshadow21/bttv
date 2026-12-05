@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Build and export a standalone BTTV APK with one Docker command:
 #   docker build --progress=plain --output type=local,dest=./dist .
-# Requires the user's original Twitch 31.8.0 split bundle at ./twitch.zip.
+# Requires the user's original Twitch 32.2.0 split bundle at ./twitch.zip.
 
 # Hermes-decomp 0.2.4 Linux release requires glibc >= 2.39 (Ubuntu 24.04 Noble).
 # Keep Java 11 for the existing Gradle 7.2 build.
@@ -15,7 +15,7 @@ ENV ANDROID_SDK_HOME=/opt/android-sdk-linux \
     ANDROID_SDK_ROOT=/opt/android-sdk-linux \
     ANDROID_HOME=/opt/android-sdk-linux \
     ANDROID_SDK=/opt/android-sdk-linux \
-    APKTOOL_PATH=/opt/apktool_2.9.3.jar \
+    APKTOOL_PATH=/opt/apktool_2.12.1.jar \
     UBER_APK_SIGNER_PATH=/opt/uber-apk-signer-1.2.1.jar \
     BAKSMALI_PATH=/opt/baksmali-2.4.0.jar \
     APKEDITOR_PATH=/opt/APKEditor-1.4.9.jar \
@@ -36,7 +36,7 @@ RUN yes | /opt/cmdline-tools/bin/sdkmanager \
       'platforms;android-30' 'build-tools;30.0.3'
 
 RUN curl -fL --retry 3 \
-      https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar \
+      https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar \
       -o "$APKTOOL_PATH" \
     && curl -fL --retry 3 \
       https://github.com/patrickfav/uber-apk-signer/releases/download/v1.2.1/uber-apk-signer-1.2.1.jar \
@@ -88,25 +88,25 @@ RUN --mount=type=cache,id=bttv-gradle-caches,target=/opt/gradle-home/caches,shar
 FROM toolchain AS decoded-twitch
 WORKDIR /usr/build
 COPY twitch.zip /repo/twitch.zip
-COPY v31/setup.sh /repo/v31/setup.sh
-RUN sed -i 's/\r$//' /repo/v31/setup.sh \
-    && bash /repo/v31/setup.sh
+COPY v32/setup.sh /repo/v32/setup.sh
+RUN sed -i 's/\r$//' /repo/v32/setup.sh \
+    && bash /repo/v32/setup.sh
 
 # If only mod Java changes, keep the verified smali patch layer cached too.
 FROM decoded-twitch AS patched-twitch
-COPY v31/apply_hooks.sh v31/apply_hooks_31_8.py v31/patch_hermes_timestamps.py /repo/v31/
-RUN sed -i 's/\r$//' /repo/v31/apply_hooks.sh \
-    && bash /repo/v31/apply_hooks.sh
+COPY v32/apply_hooks.sh v32/apply_hooks_32_2.py v32/patch_hermes_timestamps.py /repo/v32/
+RUN sed -i 's/\r$//' /repo/v32/apply_hooks.sh \
+    && bash /repo/v32/apply_hooks.sh
 
 FROM patched-twitch AS builder
 COPY mod/ /repo/mod/
-COPY v31/build_mod.sh v31/RenamePackage.java /repo/v31/
+COPY v32/build_mod.sh v32/RenamePackage.java /repo/v32/
 COPY bttv.manifest.json /repo/bttv.manifest.json
 # Keep /opt/gradle-home/wrapper/dists from the cached layer. Only the Gradle
 # dependency cache uses a writable BuildKit mount, so source edits reuse it.
 RUN --mount=type=cache,id=bttv-gradle-caches,target=/opt/gradle-home/caches,sharing=locked \
-    sed -i 's/\r$//' /repo/v31/build_mod.sh \
-    && bash /repo/v31/build_mod.sh
+    sed -i 's/\r$//' /repo/v32/build_mod.sh \
+    && bash /repo/v32/build_mod.sh
 
 # BuildKit exports only the APK, not the intermediate image filesystem.
 FROM scratch AS export

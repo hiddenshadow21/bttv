@@ -99,6 +99,17 @@ FILES = {
   check(WideEmotes.layoutWidth(new Manager(view),7,20,20)==40);
   view.setTag(1,"chat-emote-card-xyz");
   check(WideEmotes.layoutWidth(new Manager(view),7,20,20)==20);
+  // The pressable and its wrapper must cover the entire 40px image, not
+  // just the original 20px square. Fabric lays each native view separately.
+  ViewGroup press=new ViewGroup();press.setTag("chat-emote-press-BTTV-wide-id");
+  WideEmotes.onWrapperTestId(press,"chat-emote-press-BTTV-wide-id");
+  check(WideEmotes.layoutWidth(new Manager(press),9,20,20)==40);
+  ViewGroup wideWrapper=new ViewGroup();wideWrapper.setTag("chat-emote-wrapper-BTTV-wide-id");
+  press.add(wideWrapper);
+  WideEmotes.onWrapperTestId(wideWrapper,"chat-emote-wrapper-BTTV-wide-id");
+  check(WideEmotes.layoutWidth(new Manager(wideWrapper),10,20,20)==40);
+  WideEmotes.onWrapperTestId(press,"chat-emote-press-BTTV-normal");
+  check(WideEmotes.layoutWidth(new Manager(press),9,20,20)==20);
   View wrapper=new View();
   WideEmotes.onWrapperTestId(wrapper,"chat-emote-wrapper-BTTV-zw-4-id");
   check(wrapper.getTranslationX()==0f); // don't guess without mounted base

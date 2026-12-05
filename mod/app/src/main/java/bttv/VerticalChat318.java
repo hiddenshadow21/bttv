@@ -37,7 +37,7 @@ import bttv.settings.UserPreferences;
  * A narrow bridge for the native (non-React-Native) vertical theatre OneChat
  * TextView. The normal chat uses entirely different Hermes/Fabric hooks.
  *
- * Runs after q5s.x() binds its SpannedString to TitleExtraSmall. The original
+ * Runs after the OneChat delegate binds its SpannedString to TitleExtraSmall. The original
  * text and spans are preserved: only exact, uncovered third-party emote tokens
  * receive a ReplacementSpan. Images load off the main thread and are cached.
  * OneChat displays a single message at a time, so split styling alternates as
@@ -69,14 +69,26 @@ public final class VerticalChat318 {
 
     private VerticalChat318() { }
 
+    private static int channelId(Object tuid) throws ReflectiveOperationException {
+        if (tuid == null) return 0;
+        Object value;
+        try {
+            value = tuid.getClass().getMethod("toSerializedInt$core_models_release").invoke(tuid);
+        } catch (NoSuchMethodException olderReleaseMethod) {
+            // Twitch 32.2.0 exposes Tuid.toSpadeLong() instead.
+            value = tuid.getClass().getMethod("toSpadeLong").invoke(tuid);
+        }
+        if (!(value instanceof Number)) return 0;
+        long id = ((Number) value).longValue();
+        return id > 0 && id <= Integer.MAX_VALUE ? (int) id : 0;
+    }
+
     /** The vertical OneChat fragment carries its own channel on creation. */
     public static void onChannel(Object channelInfo) {
         if (channelInfo == null) return;
         try {
             Object tuid = channelInfo.getClass().getMethod("getTuid").invoke(channelInfo);
-            if (tuid == null) return;
-            Object value = tuid.getClass().getMethod("toSerializedInt$core_models_release").invoke(tuid);
-            int id = ((Number) value).intValue();
+            int id = channelId(tuid);
             if (id > 0) {
                 Data.setCurrentBroadcasterId(id);
                 Log.i(TAG, "Native vertical OneChat bound to channel " + id);
@@ -88,7 +100,7 @@ public final class VerticalChat318 {
 
     /**
      * The Dual Format Classic theatre uses the *native* RecyclerView, not
-     * Hermes/Fabric. k7d.C() assigns the complete spanned message into the
+     * Hermes/Fabric. The native holder assigns the complete spanned message into the
      * chat_message_item TextView. Apply only third-party emote spans here;
      * Split Chat's RN row styling is deliberately NOT used for this view.
      */
@@ -131,11 +143,7 @@ public final class VerticalChat318 {
         if (playable == null) return;
         try {
             Object channelTuid = playable.getClass().getMethod("getChannelId").invoke(playable);
-            if (channelTuid == null) return;
-            Object serialized = channelTuid.getClass()
-                    .getMethod("toSerializedInt$core_models_release").invoke(channelTuid);
-            if (!(serialized instanceof Number)) return;
-            int channel = ((Number) serialized).intValue();
+            int channel = channelId(channelTuid);
             if (channel <= 0) return;
             Data.setCurrentBroadcasterId(channel);
             Log.i("LBTTVClassic318", "Native Classic theatre channel=" + channel);
@@ -146,7 +154,7 @@ public final class VerticalChat318 {
         }
     }
 
-    /** Called only from VerticalTheatreOneChatFragment's q5s text binding. */
+    /** Called only from VerticalTheatreOneChatFragment's text binding. */
     public static void onTextBound(TextView view) {
         if (view == null) return;
         if (Looper.myLooper() != Looper.getMainLooper()) {

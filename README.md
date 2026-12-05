@@ -1,4 +1,4 @@
-> **Twitch 31.8.0 clean rebase candidate (based on PR #740):** See [v31/README.md](v31/README.md) for the 31.8.0-specific build, scope, and validation limits. This branch intentionally does not include PR #741.
+> **Twitch 32.2.0 Docker build:** See [v32/README.md](v32/README.md) for the current version-specific build. The 31.8.0 build remains available through [Dockerfile.v31](Dockerfile.v31).
 
 [![license: MIT][license-badge]][license-file]
 [![bttv version][bttv-version]][latest-release]
@@ -46,6 +46,9 @@ A mod of the Twitch Android Mobile<sup><a href="#no-tv">1</a></sup> App adding B
 3. (Optional) Prevent Twitch from opening when you interact with twitch.tv links: Long-press on the Twitch App -> "App Info" -> "Advanced" -> "Open by default" -> "Open supported links" -> "Ask every time" (might vary depending on OEM)
 
 # Build it yourself
+
+For Twitch **32.2.0**, use the [version-specific Docker build](v32/README.md).
+The instructions below describe the older upstream 19.0.1 build.
 
 > This patch is meant to be applied to version **19.0.1** of the official twitch app
 > Make sure you use this version before you create an issue!

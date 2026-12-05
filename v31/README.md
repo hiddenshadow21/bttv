@@ -11,7 +11,7 @@ repository root as `twitch.zip`. Docker Desktop with Linux containers and
 BuildKit must be available. Run from the repository root:
 
 ```powershell
-docker build --progress=plain --output "type=local,dest=./dist" .
+docker build -f Dockerfile.v31 --progress=plain --output "type=local,dest=./dist" .
 ```
 
 The exported file will be `dist/bttv-31.8.0.apk`. The Dockerfile copies the

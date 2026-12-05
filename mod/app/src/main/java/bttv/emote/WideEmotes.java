@@ -34,6 +34,9 @@ public class WideEmotes {
 
     // image views that currently show a wide emote
     private static final Map<View, Float> wideViews = Collections.synchronizedMap(new WeakHashMap<View, Float>());
+    // Fabric lays out the pressable and image wrapper separately. Both must
+    // cover the expanded image so its visible edge remains clickable.
+    private static final Map<View, Float> wideHitTargets = Collections.synchronizedMap(new WeakHashMap<View, Float>());
     // Parent wrapper needs the offset, because React Native owns image layout.
     private static final Map<View, OverlayLayout> overlayWrappers = Collections.synchronizedMap(new WeakHashMap<View, OverlayLayout>());
     private static final class OverlayLayout {
@@ -46,6 +49,7 @@ public class WideEmotes {
     }
     private static final Map<View, Boolean> wrapperListeners = Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final String WRAPPER_TEST_ID = "chat-emote-wrapper-";
+    private static final String PRESS_TEST_ID = "chat-emote-press-";
     private static Method getViewExists;
     private static Method getView;
     private static int logged = 0;
@@ -164,6 +168,21 @@ public class WideEmotes {
      */
     public static void onWrapperTestId(View view, String testId) {
         if (view == null) return;
+        String hitId = null;
+        if (testId != null && testId.startsWith(WRAPPER_TEST_ID)) {
+            hitId = testId.substring(WRAPPER_TEST_ID.length());
+        } else if (testId != null && testId.startsWith(PRESS_TEST_ID)) {
+            hitId = testId.substring(PRESS_TEST_ID.length());
+        }
+        Float hitRatio = null;
+        if (hitId != null && hitId.startsWith(EmoteUrlUtil.WIDE_PREFIX)) {
+            Emote emote = Emotes.getEmoteById(EmoteUrlUtil.extractBTTVId(hitId));
+            if (emote != null && steps(emote.aspectRatio) > 0) {
+                hitRatio = ratio(steps(emote.aspectRatio));
+            }
+        }
+        if (hitRatio == null) wideHitTargets.remove(view);
+        else wideHitTargets.put(view, hitRatio);
         int baseSteps = -1;
         if (testId != null && testId.startsWith(WRAPPER_TEST_ID)) {
             String emoteId = testId.substring(WRAPPER_TEST_ID.length());
@@ -375,7 +394,7 @@ public class WideEmotes {
      * @return width the view should get
      */
     public static int layoutWidth(Object manager, int tag, int width, int height) throws Exception {
-        if (wideViews.isEmpty() && overlayWrappers.isEmpty()) {
+        if (wideViews.isEmpty() && wideHitTargets.isEmpty() && overlayWrappers.isEmpty()) {
             return width;
         }
         if (getView == null) {
@@ -392,6 +411,10 @@ public class WideEmotes {
             // TextInlineViewPlaceholderSpan measured zero width. Otherwise
             // ReactViewGroup clips the overlay's contents.
             return Math.max(1, Math.round(height * overlay.imageRatio));
+        }
+        Float hitRatio = wideHitTargets.get(view);
+        if (hitRatio != null) {
+            return Math.max(width, Math.round(height * hitRatio));
         }
         Float ratio = wideViews.get(view);
         if (ratio == null || !isChatEmote(view)) {
